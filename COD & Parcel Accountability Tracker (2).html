@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="COD Tracker" />
+  <title>COD &amp; Parcel Accountability Tracker</title>
+  <link id="pwaManifestLink" rel="manifest" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2f;
+      --surface-2: #192440;
+      --surface-3: #223055;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263456;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --delivered: #10b981;
+      --pending: #f59e0b;
+      --returned: #ef4444;
+      --radius: 14px;
+      --nav-height: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: calc(var(--nav-height) + 24px);
+    }
+
+    /* App Shell */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 16, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .install-btn {
+      display: none;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+
+    /* Live Accountability Dashboard Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .stats-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+      }
+      body {
+        padding-bottom: 32px;
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stat-card.wide-mobile {
+      grid-column: span 2;
+    }
+
+    @media (min-width: 768px) {
+      .stat-card.wide-mobile {
+        grid-column: span 1;
+      }
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Desktop Section Grid vs Mobile Tab Views */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @media (min-width: 960px) {
+      .bottom-nav {
+        display: none !important;
+      }
+      .desktop-layout {
+        display: grid;
+        grid-template-columns: 370px 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+      .tab-panel {
+        display: block !important;
+      }
+      #panel-summary {
+        margin-top: 16px;
+      }
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .form-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field label span.req {
+      color: var(--accent);
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 46px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    .dup-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .dup-banner.show {
+      display: block;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 11px 16px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      transition: transform 0.08s ease, background 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-3);
+    }
+
+    .btn-success {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    /* Filter Controls */
+    .filter-bar {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .date-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .chip {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .filter-inputs {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 600px) {
+      .filter-inputs {
+        grid-template-columns: 1.5fr 1fr 1fr;
+      }
+    }
+
+    /* Status Badges */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 32px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid transparent;
+    }
+
+    .status-Pending {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .status-Delivered {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .status-Returned {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    /* Mobile Card List */
+    .mobile-cards {
+      display: grid;
+      gap: 10px;
+    }
+
+    .parcel-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      display: grid;
+      gap: 9px;
+    }
+
+    .parcel-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .parcel-id {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      word-break: break-all;
+    }
+
+    .parcel-cod {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #93c5fd;
+      white-space: nowrap;
+    }
+
+    .parcel-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: grid;
+      gap: 2px;
+    }
+
+    .parcel-card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Desktop Table */
+    .desktop-table-wrap {
+      display: none;
+      overflow-x: auto;
+    }
+
+    @media (min-width: 768px) {
+      .mobile-cards {
+        display: none;
+      }
+      .desktop-table-wrap {
+        display: block;
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Reporting & Backup Grid */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .tools-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .summary-preview {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 12px;
+    }
+
+    /* Bottom Navigation Bar (Mobile) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: rgba(18, 26, 47, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 40;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 36px;
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+      background: var(--accent);
+    }
+
+    .nav-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.66rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: 3px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      width: 100%;
+      max-width: 440px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">COD</div>
+        <div>
+          <div class="brand-title">Parcel Accountability</div>
+          <div class="brand-sub" id="activeScopeLabel">Showing: All Time Records</div>
+        </div>
+      </div>
+      <div class="header-badges">
+        <button type="button" id="installAppBtn" class="install-btn">+ Install App</button>
+        <span class="pill ok" id="storageBadge">Local Saved</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
+
+  <main class="container">
+    <!-- Live Accountability Dashboard -->
+    <section class="stats-grid" aria-label="COD Accountability Summary">
+      <div class="stat-card">
+        <div class="stat-label">Total Parcels</div>
+        <div class="stat-value" id="statParcels">0</div>
+        <div class="stat-sub" id="statFilteredNote">Filtered view</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Gross COD</div>
+        <div class="stat-value" id="statGross" style="color: #93c5fd;">Rs. 0</div>
+        <div class="stat-sub">Total value</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Collected</div>
+        <div class="stat-value" id="statCollected" style="color: var(--delivered);">Rs. 0</div>
+        <div class="stat-sub" id="statCollectedCount">0 delivered</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending</div>
+        <div class="stat-value" id="statPending" style="color: var(--pending);">Rs. 0</div>
+        <div class="stat-sub" id="statPendingCount">0 pending</div>
+      </div>
+      <div class="stat-card wide-mobile">
+        <div class="stat-label">Returned</div>
+        <div class="stat-value" id="statReturned" style="color: var(--returned);">Rs. 0</div>
+        <div class="stat-sub" id="statReturnedCount">0 returned</div>
+      </div>
+    </section>
+
+    <div class="desktop-layout">
+      <!-- Left Column / Tab 1: Quick Entry Form -->
+      <div>
+        <section id="panel-add" class="tab-panel active">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Add Parcel Entry</h2>
+              <span class="pill">Fast Entry</span>
+            </div>
+
+            <form id="entryForm" class="form-stack" autocomplete="off">
+              <div class="field">
+                <label for="parcelNoInput">Parcel / Tracking Number <span class="req">*</span></label>
+                <input type="text" id="parcelNoInput" placeholder="e.g. TCS-784512 or PK-101" required />
+              </div>
+
+              <div class="dup-banner" id="dupBanner">
+                Warning: This Parcel Number already exists in your records.
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="codInput">COD Amount (Rs.) <span class="req">*</span></label>
+                  <input type="number" id="codInput" inputmode="numeric" min="0" step="1" placeholder="2500" required />
+                </div>
+                <div class="field">
+                  <label for="statusInput">Status</label>
+                  <select id="statusInput">
+                    <option value="Pending" selected>Pending</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Returned">Returned</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="nameInput">Customer Name (Optional)</label>
+                <input type="text" id="nameInput" placeholder="e.g. Muhammad Usman" />
+              </div>
+
+              <div class="field">
+                <label for="cnicInput">Customer CNIC (Optional)</label>
+                <input type="text" id="cnicInput" inputmode="numeric" maxlength="15" placeholder="XXXXX-XXXXXXX-X" />
+              </div>
+
+              <div class="field">
+                <label for="notesInput">Notes / City / Phone (Optional)</label>
+                <input type="text" id="notesInput" placeholder="e.g. 0300-1234567 / Lahore" />
+              </div>
+
+              <button type="submit" class="btn btn-block">+ Save Parcel Entry</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Daily Summary & Backup Panel (Visible under form on Desktop, Tab 3 on Mobile) -->
+        <section id="panel-summary" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Daily Closing &amp; Backups</h2>
+            </div>
+
+            <div class="tools-grid">
+              <button type="button" class="btn btn-success btn-block" id="copyWhatsappBtn">
+                Copy WhatsApp Report
+              </button>
+              <button type="button" class="btn btn-secondary btn-block" id="exportCsvBtn">
+                Export Excel CSV
+              </button>
+              <button type="button" class="btn btn-secondary btn-block" id="exportJsonBtn">
+                Backup JSON File
+              </button>
+              <button type="button" class="btn btn-secondary btn-block" id="importJsonBtn">
+                Restore JSON Backup
+              </button>
+            </div>
+            <input type="file" id="importJsonFile" accept=".json,application/json" style="display: none;" />
+
+            <div class="summary-preview" id="whatsappPreview">Add parcels to preview your daily WhatsApp closing summary...</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column / Tab 2: Interactive Parcels List -->
+      <section id="panel-list" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Parcels Ledger</h2>
+            <button type="button" class="btn btn-danger btn-sm" id="clearAllBtn">Clear All</button>
+          </div>
+
+          <div class="filter-bar">
+            <div class="date-presets">
+              <button type="button" class="chip active" data-date-mode="all">All Time</button>
+              <button type="button" class="chip" data-date-mode="today">Today</button>
+              <input type="date" id="datePicker" aria-label="Filter by specific date" style="width: auto; min-height: 36px; padding: 4px 10px; font-size: 0.82rem;" />
+            </div>
+
+            <div class="filter-inputs">
+              <input type="text" id="searchInput" placeholder="Search parcel #, name, CNIC, notes..." style="min-height: 40px; font-size: 0.88rem;" />
+              <select id="statusFilter" style="min-height: 40px; font-size: 0.88rem;">
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending Only</option>
+                <option value="Delivered">Delivered Only</option>
+                <option value="Returned">Returned Only</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="resetFiltersBtn" style="min-height: 40px;">Reset Filters</button>
+            </div>
+          </div>
+
+          <!-- Mobile Card View -->
+          <div class="mobile-cards" id="mobileCardsList"></div>
+
+          <!-- Desktop Table View -->
+          <div class="desktop-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Parcel No.</th>
+                  <th>Customer / CNIC / Notes</th>
+                  <th>COD (Rs.)</th>
+                  <th>Status (Tap)</th>
+                  <th>Time</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="desktopTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Primary Mobile Navigation">
+    <button type="button" class="nav-btn active" data-tab="panel-add">
+      <span>+ Add Entry</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="panel-list">
+      <span>Parcels <span class="nav-badge" id="navCountBadge">0</span></span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="panel-summary">
+      <span>Summary &amp; Export</span>
+    </button>
+  </nav>
+
+  <!-- Edit Modal -->
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-box">
+      <h3 id="editModalTitle">Edit Parcel Record</h3>
+      <div class="field">
+        <label for="editParcelNo">Parcel Number *</label>
+        <input type="text" id="editParcelNo" />
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="editCod">COD Amount (Rs.) *</label>
+          <input type="number" id="editCod" inputmode="numeric" min="0" step="1" />
+        </div>
+        <div class="field">
+          <label for="editStatus">Status</label>
+          <select id="editStatus">
+            <option value="Pending">Pending</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Returned">Returned</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="editName">Customer Name</label>
+        <input type="text" id="editName" />
+      </div>
+      <div class="field">
+        <label for="editCnic">Customer CNIC</label>
+        <input type="text" id="editCnic" inputmode="numeric" maxlength="15" placeholder="XXXXX-XXXXXXX-X" />
+      </div>
+      <div class="field">
+        <label for="editNotes">Notes / City / Phone</label>
+        <input type="text" id="editNotes" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="cancelEditBtn">Cancel</button>
+        <button type="button" class="btn btn-sm" id="saveEditBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (Replaces window.confirm) -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box">
+      <h3 id="confirmTitle">Confirm Action</h3>
+      <p id="confirmMessage" style="font-size: 0.9rem; color: var(--muted);">Are you sure?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirmOkBtn">Yes, Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "cod_parcel_pwa_v1";
+      let parcels = [];
+      let memoryFallback = [];
+      let isLocalStorageAvailable = true;
+      let dateMode = "all"; // 'all' | 'today' | 'specific'
+      let editingId = null;
+      let pendingConfirmCallback = null;
+      let deferredInstallPrompt = null;
+
+      // DOM References
+      const els = {
+        storageBadge: document.getElementById("storageBadge"),
+        activeScopeLabel: document.getElementById("activeScopeLabel"),
+        installAppBtn: document.getElementById("installAppBtn"),
+        toastBox: document.getElementById("toastBox"),
+        statParcels: document.getElementById("statParcels"),
+        statGross: document.getElementById("statGross"),
+        statCollected: document.getElementById("statCollected"),
+        statCollectedCount: document.getElementById("statCollectedCount"),
+        statPending: document.getElementById("statPending"),
+        statPendingCount: document.getElementById("statPendingCount"),
+        statReturned: document.getElementById("statReturned"),
+        statReturnedCount: document.getElementById("statReturnedCount"),
+        navCountBadge: document.getElementById("navCountBadge"),
+        entryForm: document.getElementById("entryForm"),
+        parcelNoInput: document.getElementById("parcelNoInput"),
+        dupBanner: document.getElementById("dupBanner"),
+        codInput: document.getElementById("codInput"),
+        statusInput: document.getElementById("statusInput"),
+        nameInput: document.getElementById("nameInput"),
+        cnicInput: document.getElementById("cnicInput"),
+        notesInput: document.getElementById("notesInput"),
+        dateChips: document.querySelectorAll("[data-date-mode]"),
+        datePicker: document.getElementById("datePicker"),
+        searchInput: document.getElementById("searchInput"),
+        statusFilter: document.getElementById("statusFilter"),
+        resetFiltersBtn: document.getElementById("resetFiltersBtn"),
+        mobileCardsList: document.getElementById("mobileCardsList"),
+        desktopTableBody: document.getElementById("desktopTableBody"),
+        clearAllBtn: document.getElementById("clearAllBtn"),
+        copyWhatsappBtn: document.getElementById("copyWhatsappBtn"),
+        exportCsvBtn: document.getElementById("exportCsvBtn"),
+        exportJsonBtn: document.getElementById("exportJsonBtn"),
+        importJsonBtn: document.getElementById("importJsonBtn"),
+        importJsonFile: document.getElementById("importJsonFile"),
+        whatsappPreview: document.getElementById("whatsappPreview"),
+        navBtns: document.querySelectorAll(".nav-btn"),
+        tabPanels: document.querySelectorAll(".tab-panel"),
+        editModal: document.getElementById("editModal"),
+        editParcelNo: document.getElementById("editParcelNo"),
+        editCod: document.getElementById("editCod"),
+        editStatus: document.getElementById("editStatus"),
+        editName: document.getElementById("editName"),
+        editCnic: document.getElementById("editCnic"),
+        editNotes: document.getElementById("editNotes"),
+        cancelEditBtn: document.getElementById("cancelEditBtn"),
+        saveEditBtn: document.getElementById("saveEditBtn"),
+        confirmModal: document.getElementById("confirmModal"),
+        confirmTitle: document.getElementById("confirmTitle"),
+        confirmMessage: document.getElementById("confirmMessage"),
+        confirmCancelBtn: document.getElementById("confirmCancelBtn"),
+        confirmOkBtn: document.getElementById("confirmOkBtn")
+      };
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(message) {
+        els.toastBox.textContent = message;
+        els.toastBox.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBox.classList.remove("show");
+        }, 2600);
+      }
+
+      // Custom confirmation dialog
+      function askConfirm(title, message, onConfirm) {
+        els.confirmTitle.textContent = title;
+        els.confirmMessage.textContent = message;
+        pendingConfirmCallback = onConfirm;
+        els.confirmModal.classList.add("open");
+      }
+
+      els.confirmCancelBtn.addEventListener("click", () => {
+        pendingConfirmCallback = null;
+        els.confirmModal.classList.remove("open");
+      });
+
+      els.confirmOkBtn.addEventListener("click", () => {
+        els.confirmModal.classList.remove("open");
+        if (typeof pendingConfirmCallback === "function") {
+          const fn = pendingConfirmCallback;
+          pendingConfirmCallback = null;
+          fn();
+        }
+      });
+
+      // LocalStorage with automatic memory fallback
+      function loadRecords() {
+        try {
+          const testKey = "__storage_probe__";
+          window.localStorage.setItem(testKey, "1");
+          window.localStorage.removeItem(testKey);
+          isLocalStorageAvailable = true;
+          els.storageBadge.textContent = "Local Saved";
+          els.storageBadge.classList.add("ok");
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          isLocalStorageAvailable = false;
+          els.storageBadge.textContent = "Session Memory";
+          els.storageBadge.classList.remove("ok");
+          return memoryFallback.slice();
+        }
+      }
+
+      function saveRecords() {
+        memoryFallback = parcels.slice();
+        if (!isLocalStorageAvailable) return;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parcels));
+        } catch (err) {
+          isLocalStorageAvailable = false;
+          els.storageBadge.textContent = "Session Memory";
+          els.storageBadge.classList.remove("ok");
+        }
+      }
+
+      // Formatting & Validation helpers
+      function getTodayKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatRs(num) {
+        const val = Number(num) || 0;
+        return "Rs. " + val.toLocaleString("en-PK");
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatCnic(val) {
+        const digits = (val || "").replace(/\D/g, "").slice(0, 13);
+        if (digits.length <= 5) return digits;
+        if (digits.length <= 12) return digits.slice(0, 5) + "-" + digits.slice(5);
+        return digits.slice(0, 5) + "-" + digits.slice(5, 12) + "-" + digits.slice(12);
+      }
+
+      function validateCnic(val) {
+        const trimmed = (val || "").trim();
+        if (!trimmed) return { ok: true, formatted: "" };
+        const digits = trimmed.replace(/\D/g, "");
+        if (digits.length !== 13) {
+          return { ok: false, error: "CNIC must be 13 digits (XXXXX-XXXXXXX-X) or left blank." };
+        }
+        return {
+          ok: true,
+          formatted: digits.slice(0, 5) + "-" + digits.slice(5, 12) + "-" + digits.slice(12)
+        };
+      }
+
+      // Filtering logic
+      function getFilteredParcels() {
+        const today = getTodayKey();
+        const pickedDate = els.datePicker.value;
+        const statusVal = els.statusFilter.value;
+        const query = (els.searchInput.value || "").trim().toLowerCase();
+        const queryDigits = query.replace(/\D/g, "");
+
+        return parcels.filter((p) => {
+          if (dateMode === "today" && p.dateKey !== today) return false;
+          if (dateMode === "specific" && pickedDate && p.dateKey !== pickedDate) return false;
+          if (statusVal !== "ALL" && p.status !== statusVal) return false;
+
+          if (query) {
+            const matchParcel = (p.parcelNo || "").toLowerCase().includes(query);
+            const matchName = (p.customerName || "").toLowerCase().includes(query);
+            const matchNotes = (p.notes || "").toLowerCase().includes(query);
+            const matchCnicText = (p.cnic || "").toLowerCase().includes(query);
+            const pDigits = (p.cnic || "").replace(/\D/g, "");
+            const matchCnicDigits = queryDigits.length >= 3 && pDigits.includes(queryDigits);
+            if (!matchParcel && !matchName && !matchNotes && !matchCnicText && !matchCnicDigits) {
+              return false;
+            }
+          }
+          return true;
+        });
+      }
+
+      function buildWhatsappSummary(list) {
+        if (!list.length) {
+          return "No parcels in the current view to summarize.";
+        }
+        let gross = 0;
+        let collected = 0;
+        let pending = 0;
+        let returned = 0;
+        let delCount = 0;
+        let penCount = 0;
+        let retCount = 0;
+
+        const lines = list.map((p, idx) => {
+          const amt = Number(p.codAmount) || 0;
+          gross += amt;
+          if (p.status === "Delivered") {
+            collected += amt;
+            delCount++;
+          } else if (p.status === "Returned") {
+            returned += amt;
+            retCount++;
+          } else {
+            pending += amt;
+            penCount++;
+          }
+          const extras = [p.customerName, p.cnic ? "CNIC: " + p.cnic : "", p.notes].filter(Boolean).join(" | ");
+          return `${idx + 1}. *${p.parcelNo}* - ${formatRs(amt)} [${p.status}]${extras ? " (" + extras + ")" : ""}`;
+        });
+
+        const scopeText =
+          dateMode === "today"
+            ? `Today (${getTodayKey()})`
+            : dateMode === "specific" && els.datePicker.value
+            ? els.datePicker.value
+            : "All Time";
+
+        return [
+          `*COD & Parcel Accountability Report*`,
+          `Scope: ${scopeText}`,
+          `Total Parcels: ${list.length}`,
+          `Gross COD: ${formatRs(gross)}`,
+          `Collected (${delCount}): ${formatRs(collected)}`,
+          `Pending (${penCount}): ${formatRs(pending)}`,
+          `Returned (${retCount}): ${formatRs(returned)}`,
+          `------------------------`,
+          ...lines
+        ].join("\n");
+      }
+
+      // Main Render Function
+      function renderApp() {
+        const filtered = getFilteredParcels();
+
+        // Update scope subtitle
+        if (dateMode === "today") {
+          els.activeScopeLabel.textContent = `Showing: Today (${getTodayKey()})`;
+        } else if (dateMode === "specific" && els.datePicker.value) {
+          els.activeScopeLabel.textContent = `Showing: Date ${els.datePicker.value}`;
+        } else {
+          els.activeScopeLabel.textContent = "Showing: All Time Records";
+        }
+
+        // Compute stats from filtered view
+        let gross = 0;
+        let collected = 0;
+        let pending = 0;
+        let returned = 0;
+        let delCount = 0;
+        let penCount = 0;
+        let retCount = 0;
+
+        for (const p of filtered) {
+          const amt = Number(p.codAmount) || 0;
+          gross += amt;
+          if (p.status === "Delivered") {
+            collected += amt;
+            delCount++;
+          } else if (p.status === "Returned") {
+            returned += amt;
+            retCount++;
+          } else {
+            pending += amt;
+            penCount++;
+          }
+        }
+
+        els.statParcels.textContent = String(filtered.length);
+        els.statGross.textContent = formatRs(gross);
+        els.statCollected.textContent = formatRs(collected);
+        els.statCollectedCount.textContent = `${delCount} delivered`;
+        els.statPending.textContent = formatRs(pending);
+        els.statPendingCount.textContent = `${penCount} pending`;
+        els.statReturned.textContent = formatRs(returned);
+        els.statReturnedCount.textContent = `${retCount} returned`;
+        els.navCountBadge.textContent = String(parcels.length);
+
+        // Update WhatsApp preview
+        els.whatsappPreview.textContent = buildWhatsappSummary(filtered);
+
+        // Render Mobile Cards & Desktop Table
+        if (!filtered.length) {
+          els.mobileCardsList.innerHTML = `<div class="empty-box">No parcels found for this filter. Tap "+ Add Entry" to log a parcel.</div>`;
+          els.desktopTableBody.innerHTML = `<tr><td colspan="7" class="empty-box">No parcels found for this filter. Add a parcel on the left to begin.</td></tr>`;
+          return;
+        }
+
+        els.mobileCardsList.innerHTML = filtered
+          .map((p, i) => {
+            const details = [
+              p.customerName ? `Customer: ${escapeHtml(p.customerName)}` : "",
+              p.cnic ? `CNIC: ${escapeHtml(p.cnic)}` : "",
+              p.notes ? `Note: ${escapeHtml(p.notes)}` : "",
+              `Logged: ${escapeHtml(p.displayTime || p.dateKey)}`
+            ]
+              .filter(Boolean)
+              .map((line) => `<div>${line}</div>`)
+              .join("");
+
+            return `
+              <div class="parcel-card">
+                <div class="parcel-card-top">
+                  <div>
+                    <div style="font-size: 0.72rem; color: var(--muted);">#${i + 1}</div>
+                    <div class="parcel-id">${escapeHtml(p.parcelNo)}</div>
+                  </div>
+                  <div class="parcel-cod">${formatRs(p.codAmount)}</div>
+                </div>
+                <div class="parcel-meta">${details}</div>
+                <div class="parcel-card-bottom">
+                  <span class="status-badge status-${escapeHtml(p.status)}" data-action="cycle" data-id="${escapeHtml(p.id)}">
+                    ${escapeHtml(p.status)} ↻
+                  </span>
+                  <div style="display: flex; gap: 6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(p.id)}">Del</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        els.desktopTableBody.innerHTML = filtered
+          .map((p, i) => {
+            const infoLines = [
+              p.customerName ? `<strong>${escapeHtml(p.customerName)}</strong>` : `<span style="color:var(--muted);">No Name</span>`,
+              p.cnic ? `<div style="font-size:0.78rem;color:#94a3b8;">CNIC: ${escapeHtml(p.cnic)}</div>` : "",
+              p.notes ? `<div style="font-size:0.78rem;color:#93c5fd;">${escapeHtml(p.notes)}</div>` : ""
+            ].join("");
+
+            return `
+              <tr>
+                <td>${i + 1}</td>
+                <td><strong>${escapeHtml(p.parcelNo)}</strong></td>
+                <td>${infoLines}</td>
+                <td><strong>${formatRs(p.codAmount)}</strong></td>
+                <td>
+                  <span class="status-badge status-${escapeHtml(p.status)}" data-action="cycle" data-id="${escapeHtml(p.id)}" title="Click to cycle status">
+                    ${escapeHtml(p.status)}
+                  </span>
+                </td>
+                <td style="font-size:0.78rem;color:var(--muted);">${escapeHtml(p.displayTime || p.dateKey)}</td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(p.id)}">Del</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      // Mobile Tab Switching
+      function switchMobileTab(panelId) {
+        els.navBtns.forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-tab") === panelId);
+        });
+        els.tabPanels.forEach((panel) => {
+          panel.classList.toggle("active", panel.id === panelId);
+        });
+      }
+
+      els.navBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          switchMobileTab(btn.getAttribute("data-tab"));
+        });
+      });
+
+      // Duplicate check on Parcel Number input
+      els.parcelNoInput.addEventListener("input", () => {
+        const val = els.parcelNoInput.value.trim().toLowerCase();
+        const isDup = val.length > 0 && parcels.some((p) => (p.parcelNo || "").trim().toLowerCase() === val);
+        els.dupBanner.classList.toggle("show", isDup);
+      });
+
+      // Auto-format CNIC fields
+      els.cnicInput.addEventListener("input", function () {
+        this.value = formatCnic(this.value);
+      });
+
+      els.editCnic.addEventListener("input", function () {
+        this.value = formatCnic(this.value);
+      });
+
+      // Form Submission
+      els.entryForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const parcelNo = els.parcelNoInput.value.trim();
+        const codAmount = Number(els.codInput.value);
+        const status = els.statusInput.value;
+        const customerName = els.nameInput.value.trim();
+        const notes = els.notesInput.value.trim();
+
+        if (!parcelNo) {
+          showToast("Please enter a Parcel Number.");
+          els.parcelNoInput.focus();
+          return;
+        }
+
+        if (Number.isNaN(codAmount) || codAmount < 0) {
+          showToast("Please enter a valid COD amount.");
+          els.codInput.focus();
+          return;
+        }
+
+        const cnicCheck = validateCnic(els.cnicInput.value);
+        if (!cnicCheck.ok) {
+          showToast(cnicCheck.error);
+          els.cnicInput.focus();
+          return;
+        }
+
+        const now = new Date();
+        const dateKey = getTodayKey();
+        const displayTime = now.toLocaleString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+        parcels.unshift({
+          id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          parcelNo,
+          codAmount,
+          status,
+          customerName,
+          cnic: cnicCheck.formatted,
+          notes,
+          dateKey,
+          displayTime
+        });
+
+        saveRecords();
+        renderApp();
+
+        // Reset form and refocus Parcel Number for fast consecutive entries
+        els.parcelNoInput.value = "";
+        els.codInput.value = "";
+        els.nameInput.value = "";
+        els.cnicInput.value = "";
+        els.notesInput.value = "";
+        els.statusInput.value = "Pending";
+        els.dupBanner.classList.remove("show");
+        els.parcelNoInput.focus();
+
+        showToast(`Saved ${parcelNo} (${formatRs(codAmount)})`);
+      });
+
+      // List Actions (Status Cycle, Edit, Delete)
+      function handleListClick(e) {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = btn.getAttribute("data-id");
+        const idx = parcels.findIndex((p) => p.id === id);
+        if (idx === -1) return;
+
+        if (action === "cycle") {
+          const cur = parcels[idx].status;
+          parcels[idx].status = cur === "Pending" ? "Delivered" : cur === "Delivered" ? "Returned" : "Pending";
+          saveRecords();
+          renderApp();
+          showToast(`${parcels[idx].parcelNo} → ${parcels[idx].status}`);
+        } else if (action === "edit") {
+          const item = parcels[idx];
+          editingId = item.id;
+          els.editParcelNo.value = item.parcelNo;
+          els.editCod.value = item.codAmount;
+          els.editStatus.value = item.status;
+          els.editName.value = item.customerName || "";
+          els.editCnic.value = item.cnic || "";
+          els.editNotes.value = item.notes || "";
+          els.editModal.classList.add("open");
+        } else if (action === "delete") {
+          const targetParcelNo = parcels[idx].parcelNo;
+          askConfirm("Delete Parcel?", `Remove parcel "${targetParcelNo}" from your records?`, () => {
+            parcels = parcels.filter((p) => p.id !== id);
+            saveRecords();
+            renderApp();
+            showToast(`Deleted ${targetParcelNo}`);
+          });
+        }
+      }
+
+      els.mobileCardsList.addEventListener("click", handleListClick);
+      els.desktopTableBody.addEventListener("click", handleListClick);
+
+      // Edit Modal Save / Cancel
+      els.cancelEditBtn.addEventListener("click", () => {
+        editingId = null;
+        els.editModal.classList.remove("open");
+      });
+
+      els.saveEditBtn.addEventListener("click", () => {
+        if (!editingId) return;
+        const idx = parcels.findIndex((p) => p.id === editingId);
+        if (idx === -1) return;
+
+        const parcelNo = els.editParcelNo.value.trim();
+        const codAmount = Number(els.editCod.value);
+        if (!parcelNo || Number.isNaN(codAmount) || codAmount < 0) {
+          showToast("Valid Parcel Number and COD Amount required.");
+          return;
+        }
+
+        const cnicCheck = validateCnic(els.editCnic.value);
+        if (!cnicCheck.ok) {
+          showToast(cnicCheck.error);
+          return;
+        }
+
+        parcels[idx].parcelNo = parcelNo;
+        parcels[idx].codAmount = codAmount;
+        parcels[idx].status = els.editStatus.value;
+        parcels[idx].customerName = els.editName.value.trim();
+        parcels[idx].cnic = cnicCheck.formatted;
+        parcels[idx].notes = els.editNotes.value.trim();
+
+        saveRecords();
+        renderApp();
+        editingId = null;
+        els.editModal.classList.remove("open");
+        showToast(`Updated ${parcelNo}`);
+      });
+
+      // Filters
+      els.dateChips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          dateMode = chip.getAttribute("data-date-mode");
+          els.dateChips.forEach((c) => c.classList.toggle("active", c === chip));
+          if (dateMode !== "specific") els.datePicker.value = "";
+          renderApp();
+        });
+      });
+
+      els.datePicker.addEventListener("change", () => {
+        if (els.datePicker.value) {
+          dateMode = "specific";
+          els.dateChips.forEach((c) => c.classList.remove("active"));
+        } else {
+          dateMode = "all";
+          els.dateChips[0].classList.add("active");
+        }
+        renderApp();
+      });
+
+      els.searchInput.addEventListener("input", renderApp);
+      els.statusFilter.addEventListener("change", renderApp);
+
+      els.resetFiltersBtn.addEventListener("click", () => {
+        dateMode = "all";
+        els.dateChips.forEach((c, i) => c.classList.toggle("active", i === 0));
+        els.datePicker.value = "";
+        els.searchInput.value = "";
+        els.statusFilter.value = "ALL";
+        renderApp();
+        showToast("Filters reset");
+      });
+
+      els.clearAllBtn.addEventListener("click", () => {
+        if (!parcels.length) {
+          showToast("Ledger is already empty.");
+          return;
+        }
+        askConfirm("Clear All Parcels?", `Delete all ${parcels.length} parcel records permanently?`, () => {
+          parcels = [];
+          saveRecords();
+          renderApp();
+          showToast("All records cleared");
+        });
+      });
+
+      // Copy WhatsApp Summary with fallback
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast("WhatsApp summary copied!"),
+            () => fallbackExecCopy(text)
+          );
+        } else {
+          fallbackExecCopy(text);
+        }
+      }
+
+      function fallbackExecCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("WhatsApp summary copied!");
+        } catch (err) {
+          showToast("Copy blocked by browser.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      els.copyWhatsappBtn.addEventListener("click", () => {
+        const filtered = getFilteredParcels();
+        if (!filtered.length) {
+          showToast("No parcels to copy.");
+          return;
+        }
+        copyTextToClipboard(buildWhatsappSummary(filtered));
+      });
+
+      // Export CSV
+      function triggerFileDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      els.exportCsvBtn.addEventListener("click", () => {
+        const filtered = getFilteredParcels();
+        if (!filtered.length) {
+          showToast("No parcels to export.");
+          return;
+        }
+        const headers = ["Parcel No", "COD Amount (Rs)", "Status", "Customer Name", "CNIC", "Notes", "Date", "Time"];
+        const rows = filtered.map((p) =>
+          [p.parcelNo, p.codAmount, p.status, p.customerName || "", p.cnic || "", p.notes || "", p.dateKey || "", p.displayTime || ""]
+            .map((v) => '"' + String(v).replace(/"/g, '""') + '"')
+            .join(",")
+        );
+        const csvBlob = new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], {
+          type: "text/csv;charset=utf-8;"
+        });
+        triggerFileDownload(csvBlob, `COD_Accountability_${getTodayKey()}.csv`);
+        showToast(`Exported ${filtered.length} parcels to CSV`);
+      });
+
+      // Export & Import JSON Backup
+      els.exportJsonBtn.addEventListener("click", () => {
+        if (!parcels.length) {
+          showToast("No records to backup.");
+          return;
+        }
+        const payload = JSON.stringify({ app: "COD_Parcel_Tracker", exportedAt: new Date().toISOString(), parcels }, null, 2);
+        const jsonBlob = new Blob([payload], { type: "application/json" });
+        triggerFileDownload(jsonBlob, `COD_Backup_${getTodayKey()}.json`);
+        showToast("JSON backup downloaded");
+      });
+
+      els.importJsonBtn.addEventListener("click", () => {
+        els.importJsonFile.click();
+      });
+
+      els.importJsonFile.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            const incoming = Array.isArray(parsed) ? parsed : Array.isArray(parsed.parcels) ? parsed.parcels : null;
+            if (!incoming) {
+              showToast("Invalid backup JSON file.");
+              return;
+            }
+            const existingIds = new Set(parcels.map((p) => p.id));
+            let added = 0;
+            for (const item of incoming) {
+              if (!item || !item.parcelNo) continue;
+              const id = item.id && !existingIds.has(item.id) ? item.id : "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+              parcels.push({
+                id,
+                parcelNo: String(item.parcelNo),
+                codAmount: Number(item.codAmount) || 0,
+                status: ["Pending", "Delivered", "Returned"].includes(item.status) ? item.status : "Pending",
+                customerName: String(item.customerName || ""),
+                cnic: formatCnic(item.cnic || ""),
+                notes: String(item.notes || ""),
+                dateKey: String(item.dateKey || getTodayKey()),
+                displayTime: String(item.displayTime || "")
+              });
+              added++;
+            }
+            saveRecords();
+            renderApp();
+            showToast(`Restored ${added} parcel record(s)`);
+          } catch (err) {
+            showToast("Could not read JSON backup file.");
+          }
+          els.importJsonFile.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      // Inline PWA Manifest & Service Worker Registration
+      function initPWA() {
+        try {
+          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#3b82f6"/><text x="96" y="114" font-family="sans-serif" font-size="64" font-weight="800" fill="#ffffff" text-anchor="middle">COD</text></svg>`;
+          const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+          const manifest = {
+            name: "COD & Parcel Accountability Tracker",
+            short_name: "COD Tracker",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#0b1020",
+            theme_color: "#0b1020",
+            icons: [
+              { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+              { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+            ]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+          document.getElementById("pwaManifestLink").setAttribute("href", URL.createObjectURL(manifestBlob));
+        } catch (e) {
+          // Safe ignore in restricted contexts
+        }
+
+        if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+          const swCode = `
+            const CACHE_NAME = 'cod-tracker-offline-v1';
+            self.addEventListener('install', (e) => {
+              self.skipWaiting();
+              e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {})));
+            });
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          try {
+            const swBlob = new Blob([swCode], { type: "application/javascript" });
+            navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+          } catch (e) {
+            // Safe ignore if blob SW is blocked
+          }
+        }
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        els.installAppBtn.style.display = "inline-block";
+      });
+
+      els.installAppBtn.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        els.installAppBtn.style.display = "none";
+      });
+
+      // Boot
+      parcels = loadRecords();
+      renderApp();
+      initPWA();
+      els.parcelNoInput.focus();
+    })();
+  </script>
+</body>
+</html>
